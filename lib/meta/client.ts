@@ -334,20 +334,49 @@ export async function getUserFollowStatus(
 ): Promise<boolean | null> {
   const url = new URL(`${graphBaseFor(host)}/${recipientId}`);
   url.searchParams.set("fields", "is_user_follow_business");
+  const who = `host=${host} igsid=…${recipientId.slice(-4)}`;
 
   try {
     const response = await fetch(url.toString(), {
       method: "GET",
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    if (!response.ok) return null;
-    const data = await response.json();
-    return typeof data?.is_user_follow_business === "boolean"
-      ? data.is_user_follow_business
-      : null;
-  } catch {
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      const error = data?.error;
+      console.error(
+        `[Follow check] Meta error (${who}): status=${response.status}`,
+        `code=${error?.code ?? "?"} type=${error?.type ?? "?"}`,
+        `message=${maskForLog(String(error?.message ?? ""), accessToken)}`
+      );
+      return null;
+    }
+    if (typeof data?.is_user_follow_business !== "boolean") {
+      console.error(
+        `[Follow check] is_user_follow_business missing from response (${who})`
+      );
+      return null;
+    }
+    console.log(
+      `[Follow check] is_user_follow_business=${data.is_user_follow_business} (${who})`
+    );
+    return data.is_user_follow_business;
+  } catch (error) {
+    console.error(
+      `[Follow check] request failed (${who}):`,
+      error instanceof Error ? error.name : typeof error,
+      maskForLog(error instanceof Error ? error.message : String(error), accessToken)
+    );
     return null;
   }
+}
+
+// For log lines: drop the token itself and any 32+ character token-like run,
+// then cap the length.
+function maskForLog(text: string, accessToken: string): string {
+  const masked = (accessToken ? text.split(accessToken).join("[redacted]") : text)
+    .replace(/[A-Za-z0-9+/=_-]{32,}/g, "[redacted]");
+  return masked.length > 200 ? `${masked.slice(0, 200)}…` : masked;
 }
 
 /**
