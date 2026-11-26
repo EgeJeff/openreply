@@ -24,6 +24,12 @@ describe("environment helpers", () => {
     );
   });
 
+  it("trims whitespace and newlines around the encryption key", () => {
+    const key = "ab".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", ` ${key}\n`);
+    expect(getEncryptionKeyHex()).toBe(key);
+  });
+
   it("defaults Meta Graph API version in one place", () => {
     expect(getMetaGraphApiVersion()).toBe("v25.0");
     vi.stubEnv("META_GRAPH_API_VERSION", "v26.0");

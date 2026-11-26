@@ -47,6 +47,10 @@ import {
 } from "@/lib/billing/usage";
 import { recordWorkerAlert } from "@/lib/ops/worker-health";
 import {
+  formatContextErrorReason,
+  reportContextFailure,
+} from "@/lib/instagram/context-failure";
+import {
   buildTrackedUrl,
   renderMessageWithTracking,
   renderMessageWithoutLink,
@@ -402,7 +406,15 @@ async function processComment(job: Job<ProcessCommentJob>): Promise<void> {
         automation.instagramAccount,
         `${job.id}:${automation.id}`
       );
-    } catch {
+    } catch (error) {
+      const reason = formatContextErrorReason(
+        await reportContextFailure({
+          where: "DM Worker",
+          workspaceId: automation.workspaceId,
+          instagramAccountId: automation.instagramAccountId,
+          error,
+        })
+      );
       await prisma.dmLog.upsert({
         where: {
           automationId_commentId: {
@@ -420,11 +432,11 @@ async function processComment(job: Job<ProcessCommentJob>): Promise<void> {
           commentId,
           matchedKeyword: matchResult.matchedKeyword,
           status: "FAILED",
-          errorMessage: "Failed to decrypt Instagram access token",
+          errorMessage: `Failed to decrypt Instagram access token (${reason})`,
         },
         update: {
           status: "FAILED",
-          errorMessage: "Failed to decrypt Instagram access token",
+          errorMessage: `Failed to decrypt Instagram access token (${reason})`,
         },
       });
       continue;
@@ -944,7 +956,13 @@ async function processPostback(job: Job<ProcessPostbackJob>): Promise<void> {
       automation.instagramAccount,
       `${job.id}:${automation.id}`,
     );
-  } catch {
+  } catch (error) {
+    await reportContextFailure({
+      where: "DM Worker",
+      workspaceId: automation.workspaceId,
+      instagramAccountId: automation.instagramAccountId,
+      error,
+    });
     return;
   }
 
@@ -1247,7 +1265,13 @@ async function processFollowUp(job: Job<ProcessFollowUpJob>): Promise<void> {
       automation.instagramAccount,
       `${job.id}:${automation.id}`
     );
-  } catch {
+  } catch (error) {
+    await reportContextFailure({
+      where: "DM Worker",
+      workspaceId: automation.workspaceId,
+      instagramAccountId: automation.instagramAccountId,
+      error,
+    });
     return;
   }
 
@@ -1367,7 +1391,15 @@ async function processMessage(job: Job<ProcessMessageJob>): Promise<void> {
         automation.instagramAccount,
         `${job.id}:${automation.id}`
       );
-    } catch {
+    } catch (error) {
+      const reason = formatContextErrorReason(
+        await reportContextFailure({
+          where: "DM Worker",
+          workspaceId: automation.workspaceId,
+          instagramAccountId: automation.instagramAccountId,
+          error,
+        })
+      );
       await prisma.dmLog.upsert({
         where: {
           automationId_commentId: {
@@ -1378,11 +1410,11 @@ async function processMessage(job: Job<ProcessMessageJob>): Promise<void> {
         create: {
           ...logBase,
           status: "FAILED",
-          errorMessage: "Failed to decrypt Instagram access token",
+          errorMessage: `Failed to decrypt Instagram access token (${reason})`,
         },
         update: {
           status: "FAILED",
-          errorMessage: "Failed to decrypt Instagram access token",
+          errorMessage: `Failed to decrypt Instagram access token (${reason})`,
         },
       });
       continue;

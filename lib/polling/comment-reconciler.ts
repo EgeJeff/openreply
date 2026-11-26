@@ -28,6 +28,7 @@
 import { MAX_COMMENT_SEND_ATTEMPTS } from "@/lib/queue/comment-delivery";
 import { hasLegacyUnconfirmedDelivery } from "@/lib/instagram/delivery-errors";
 import { prisma } from "@/lib/db/client";
+import { reportContextFailure } from "@/lib/instagram/context-failure";
 import { getDMQueue } from "@/lib/queue/client";
 import {
   getRecentMediaComments,
@@ -161,7 +162,13 @@ async function sweepCampaign({
   if (accessToken === undefined) {
     try {
       accessToken = await createInstagramContext(account);
-    } catch {
+    } catch (error) {
+      await reportContextFailure({
+        where: "comment-reconciler",
+        workspaceId: account.workspaceId,
+        instagramAccountId: account.id,
+        error,
+      });
       accessToken = null;
     }
     tokenCache.set(account.id, accessToken);

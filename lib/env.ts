@@ -19,7 +19,9 @@ export function getBaseUrl(): string {
 }
 
 export function getEncryptionKeyHex(): string {
-  const value = readEnv("ENCRYPTION_KEY");
+  // Trim: a key pasted into a hosting dashboard often picks up a trailing
+  // newline or space, which would otherwise fail the format check.
+  const value = readEnv("ENCRYPTION_KEY").trim();
   if (!HEX_32_BYTE.test(value)) {
     throw new Error("ENCRYPTION_KEY must be a 32-byte hex string");
   }

@@ -3,6 +3,7 @@ import { recordWorkerHeartbeat } from "@/lib/ops/worker-health";
 import { reconcileComments } from "@/lib/polling/comment-reconciler";
 import { attachPendingNextReels } from "@/lib/automation/attach-next-reel";
 import os from "node:os";
+import { logEncryptionKeyFingerprint } from "@/lib/ops/encryption-key-fingerprint";
 
 const worker = createDMWorker();
 const startedAt = new Date().toISOString();
@@ -14,6 +15,8 @@ const POLL_INTERVAL_MS = Number(
 );
 
 console.log("[DM Worker] Started");
+// TEMPORARY: see lib/ops/encryption-key-fingerprint.ts.
+logEncryptionKeyFingerprint("DM Worker");
 
 async function heartbeat() {
   try {
